@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gérer les réactions difficiles - VSS — CORRIGÉ</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #2d6a4f 0%, #40916c 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+            overflow: hidden;
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 50%, #52b788 100%);
+            color: white;
+            padding: 50px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+            animation: pulse 4s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        
+        .header h1 { font-size: 2.5em; margin-bottom: 15px; font-weight: 700; position: relative; z-index: 1; text-shadow: 2px 2px 10px rgba(0,0,0,0.3); }
+        .header p { font-size: 1.2em; opacity: 0.95; font-weight: 300; position: relative; z-index: 1; }
+        .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.25);
+            border: 2px solid rgba(255,255,255,0.6);
+            border-radius: 20px;
+            padding: 5px 18px;
+            font-size: 0.9em;
+            margin-top: 12px;
+            position: relative;
+            z-index: 1;
+            font-weight: 600;
+        }
+        
+        .warning-banner {
+            background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+            border: 2px dashed #f59e0b;
+            margin: 30px 40px;
+            border-radius: 15px;
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 1.05em;
+            color: #78350f;
+        }
+        .warning-banner .icon { font-size: 2em; }
+        
+        .section { padding: 40px; }
+        .section-title { color: #1b4332; font-size: 2em; margin-bottom: 30px; padding-bottom: 15px; border-bottom: 4px solid #2d6a4f; display: flex; align-items: center; }
+        .section-title .emoji { font-size: 1.2em; margin-right: 15px; }
+        
+        .reactions-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 12px;
+            margin-top: 10px;
+        }
+        
+        .reactions-table thead tr { background: transparent; }
+        .reactions-table th {
+            padding: 15px 20px;
+            text-align: left;
+            font-size: 1em;
+            font-weight: 700;
+            color: #1b4332;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .card-row td {
+            padding: 0;
+            border: none;
+            vertical-align: top;
+        }
+        
+        .reaction-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+            overflow: hidden;
+            border: 2px solid #e8f5e9;
+            transition: box-shadow 0.3s ease;
+        }
+        .reaction-card:hover { box-shadow: 0 8px 30px rgba(45,106,79,0.2); }
+        
+        .card-header {
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+            color: white;
+            padding: 18px 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .card-header .icon { font-size: 1.5em; }
+        .card-header .text { font-size: 1.15em; font-weight: 600; }
+        .card-header .subtext { font-size: 0.85em; opacity: 0.8; font-weight: 300; }
+        
+        .card-body { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 0; }
+        
+        .col {
+            padding: 20px 22px;
+            border-right: 1px solid #e8f5e9;
+        }
+        .col:last-child { border-right: none; }
+        
+        .col-title {
+            font-size: 0.8em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .col-empathique .col-title { color: #1565c0; border-color: #90caf9; }
+        .col-ferme .col-title { color: #b71c1c; border-color: #ef9a9a; }
+        .col-reponse .col-title { color: #1b4332; border-color: #a5d6a7; }
+        
+        .col-empathique { background: #f0f7ff; }
+        .col-ferme { background: #fff5f5; }
+        .col-reponse { background: #f0faf3; }
+        
+        .reformulation-item {
+            background: white;
+            border-radius: 10px;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            font-size: 0.92em;
+            line-height: 1.6;
+            color: #333;
+            border-left: 4px solid;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            position: relative;
+        }
+        .reformulation-item:last-child { margin-bottom: 0; }
+        
+        .col-empathique .reformulation-item { border-color: #1565c0; }
+        .col-ferme .reformulation-item { border-color: #b71c1c; }
+        
+        .label-tag {
+            display: inline-block;
+            font-size: 0.75em;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-bottom: 6px;
+        }
+        .col-empathique .label-tag { background: #e3f2fd; color: #1565c0; }
+        .col-ferme .label-tag { background: #ffebee; color: #b71c1c; }
+        
+        .response-block {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-left: 4px solid #2d6a4f;
+        }
+        .response-block p { font-size: 0.92em; line-height: 1.7; color: #333; margin-bottom: 10px; }
+        .response-block p:last-child { margin-bottom: 0; }
+        
+        .data-chip {
+            display: inline-block;
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 3px 12px;
+            font-size: 0.78em;
+            font-weight: 600;
+            margin-right: 5px;
+            margin-bottom: 4px;
+        }
+        .law-chip {
+            background: linear-gradient(135deg, #1565c0 0%, #1976d2 100%);
+        }
+        .stat-chip {
+            background: linear-gradient(135deg, #6a1b9a 0%, #7b1fa2 100%);
+        }
+        .tip-chip {
+            background: linear-gradient(135deg, #e65100 0%, #f57c00 100%);
+        }
+        
+        .chips-row { margin-bottom: 10px; }
+        
+        .note-formateur {
+            background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 10px;
+            font-size: 0.82em;
+            color: #78350f;
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+        }
+        .note-formateur .note-icon { font-size: 1.1em; flex-shrink: 0; }
+        
+        .tip-box {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            padding: 30px; margin: 0 40px 40px;
+            border-radius: 20px;
+            border-left: 8px solid #2d6a4f;
+            box-shadow: 0 5px 20px rgba(45,106,79,0.2);
+        }
+        .tip-box h3 { color: #1b4332; font-size: 1.6em; margin-bottom: 20px; display: flex; align-items: center; }
+        .tip-box h3 .emoji { font-size: 1.3em; margin-right: 10px; }
+        .tip-box ul { list-style: none; padding: 0; }
+        .tip-box li { padding: 12px 0 12px 40px; position: relative; font-size: 1.05em; line-height: 1.6; color: #333; }
+        .tip-box li:before { content: "✓"; color: #2d6a4f; font-weight: bold; position: absolute; left: 10px; font-size: 1.3em; }
+        
+        .action-buttons { display: flex; gap: 15px; justify-content: center; padding: 40px; flex-wrap: wrap; }
+        .btn { padding: 18px 40px; border: none; border-radius: 50px; font-size: 1.2em; font-weight: 600; cursor: pointer; transition: all 0.3s ease; font-family: 'Poppins', sans-serif; box-shadow: 0 5px 20px rgba(0,0,0,0.2); }
+        .btn-primary { background: linear-gradient(135deg, #2d6a4f 0%, #52b788 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(45,106,79,0.4); }
+        
+        @media print {
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; }
+            .action-buttons { display: none; }
+            .reaction-card { break-inside: avoid; }
+        }
+        
+        @media (max-width: 900px) {
+            .card-body { grid-template-columns: 1fr; }
+            .col { border-right: none; border-bottom: 1px solid #e8f5e9; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✅ Gérer les Réactions Difficiles</h1>
+            <p>Réponses possibles et suggestions du formateur — Module VSS</p>
+            <div class="badge">📋 Fiche 2 — Corrigé formateur</div>
+        </div>
+        
+        <div class="warning-banner">
+            <span class="icon">⚠️</span>
+            <span><strong>Document réservé au formateur/formatrice.</strong> Les réponses proposées sont des pistes, non des scripts figés. Adaptez-les toujours au contexte, à la dynamique de groupe et à votre style.</span>
+        </div>
+        
+        <div class="section">
+            <h2 class="section-title"><span class="emoji">📋</span>Corrigé — Réponses possibles</h2>
+            
+            <!-- Carte 1 -->
+            <div class="reaction-card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <div>
+                        <div class="text">"C'est du délire ce #MeToo"</div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="col col-empathique">
+                        <div class="col-title">🤝 Reformulation empathique</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Vous avez l'impression qu'on en fait trop en ce moment ?"
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Ce sujet vous semble excessif dans la façon dont il est médiatisé ?"
+                        </div>
+                    </div>
+                    <div class="col col-ferme">
+                        <div class="col-title">💪 Reformulation ferme</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Cette formulation est un peu rapide. Qu'est-ce qui vous dérange précisément ?"
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "C'est une opinion forte. Je vous propose qu'on regarde les faits ensemble."
+                        </div>
+                    </div>
+                    <div class="col col-reponse">
+                        <div class="col-title">📌 Réponse du formateur</div>
+                        <div class="response-block">
+                            <div class="chips-row">
+                                <span class="data-chip law-chip">⚖️ Loi</span>
+                                <span class="data-chip stat-chip">📊 Chiffres</span>
+                            </div>
+                            <p>La loi contre le harcèlement sexuel existait bien avant #MeToo (loi de 2012 révisée en 2018). Ce qui a changé : les victimes osent parler, et la société les écoute davantage.</p>
+                            <p><strong>1 femme sur 3</strong> déclare avoir subi du harcèlement au travail (enquête IFOP). Ce n'est pas un phénomène marginal.</p>
+                            <div class="note-formateur">
+                                <span class="note-icon">💡</span>
+                                <span><strong>Conseil formateur :</strong> Si la réaction vient de plusieurs personnes, proposez un tour de table : "Qu'est-ce qui vous choque dans ce mouvement ?" pour ventiler avant de recadrer.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte 2 -->
+            <div class="reaction-card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <div><div class="text">"On ne peut plus rien dire"</div></div>
+                </div>
+                <div class="card-body">
+                    <div class="col col-empathique">
+                        <div class="col-title">🤝 Reformulation empathique</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Vous avez l'impression que les règles ont changé et qu'il est difficile de s'y retrouver ?"
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Vous ressentez une forme d'incertitude sur ce qui est acceptable ou non ?"
+                        </div>
+                    </div>
+                    <div class="col col-ferme">
+                        <div class="col-title">💪 Reformulation ferme</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "La loi n'interdit pas de parler — elle interdit de blesser ou d'imposer. Ce n'est pas la même chose."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Ça, c'est précisément l'objet de cette formation : clarifier ce qui est interdit, et ce qui ne l'est pas."
+                        </div>
+                    </div>
+                    <div class="col col-reponse">
+                        <div class="col-title">📌 Réponse du formateur</div>
+                        <div class="response-block">
+                            <div class="chips-row">
+                                <span class="data-chip law-chip">⚖️ Définition</span>
+                            </div>
+                            <p>La loi est précise : le harcèlement sexuel, c'est des <strong>propos ou comportements répétés à connotation sexiste ou sexuelle qui portent atteinte à la dignité</strong>, ou créent un environnement intimidant, hostile ou offensant.</p>
+                            <p>Une blague, une remarque bienveillante, un compliment sincère : ce n'est pas interdit. Insister après un refus, imposer, humilier : oui, c'est interdit.</p>
+                            <div class="note-formateur">
+                                <span class="note-icon">💡</span>
+                                <span><strong>Conseil formateur :</strong> Proposez un exercice de distinction "interdit / pas interdit" pour ancrer les différences concrètes. Évitez les discours moraux, restez sur le droit.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte 3 -->
+            <div class="reaction-card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <div><div class="text">"Les femmes exagèrent"</div></div>
+                </div>
+                <div class="card-body">
+                    <div class="col col-empathique">
+                        <div class="col-title">🤝 Reformulation empathique</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Vous avez l'impression que certaines situations sont interprétées de façon excessive ?"
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Vous avez peut-être eu connaissance de cas qui vous semblaient disproportionnés ?"
+                        </div>
+                    </div>
+                    <div class="col col-ferme">
+                        <div class="col-title">💪 Reformulation ferme</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "C'est une affirmation grave. Les données montrent l'inverse — regardons-les ensemble."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Généraliser ainsi sur un groupe, c'est exactement ce qu'on apprend à éviter ici."
+                        </div>
+                    </div>
+                    <div class="col col-reponse">
+                        <div class="col-title">📌 Réponse du formateur</div>
+                        <div class="response-block">
+                            <div class="chips-row">
+                                <span class="data-chip stat-chip">📊 Chiffres</span>
+                            </div>
+                            <p><strong>90% des victimes de VSS ne portent pas plainte</strong> (chiffre Haut Conseil à l'Égalité). Le phénomène est donc massivement sous-déclaré, pas surreprésenté.</p>
+                            <p>Les études montrent que les fausses accusations représentent entre 2 et 8% des signalements — comme pour d'autres infractions. La grande majorité des témoignages sont fondés.</p>
+                            <div class="note-formateur">
+                                <span class="note-icon">💡</span>
+                                <span><strong>Conseil formateur :</strong> Restez factuel, ne débattez pas à l'infini. Si la personne persiste, dites : "Je vous invite à consulter les études citées. Pour l'instant, parlons des comportements, pas des statistiques de la salle."</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte 4 -->
+            <div class="reaction-card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <div><div class="text">"C'est de l'humour"</div></div>
+                </div>
+                <div class="card-body">
+                    <div class="col col-empathique">
+                        <div class="col-title">🤝 Reformulation empathique</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Il n'y avait aucune intention de blesser, je vous entends."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Parfois, ce qu'on dit avec légèreté peut être perçu très différemment par l'autre."
+                        </div>
+                    </div>
+                    <div class="col col-ferme">
+                        <div class="col-title">💪 Reformulation ferme</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "L'humour est OK quand tout le monde rit. Là, ce n'est pas le cas."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "En droit, ce qui compte c'est l'effet, pas l'intention."
+                        </div>
+                    </div>
+                    <div class="col col-reponse">
+                        <div class="col-title">📌 Réponse du formateur</div>
+                        <div class="response-block">
+                            <div class="chips-row">
+                                <span class="data-chip law-chip">⚖️ Principe juridique</span>
+                            </div>
+                            <p>Juridiquement, <strong>l'intention ne suffit pas à effacer l'infraction</strong>. Ce qui compte : est-ce que la personne ciblée a été mise mal à l'aise, humiliée, ou a vécu cela comme hostile ?</p>
+                            <p>Un bon test : "Est-ce que la personne qui en fait l'objet rirait aussi ?" Si non, ce n'est pas de l'humour partagé.</p>
+                            <div class="note-formateur">
+                                <span class="note-icon">💡</span>
+                                <span><strong>Conseil formateur :</strong> Utilisez des exemples concrets du type "Imaginez qu'un collègue commente votre physique tous les jours en riant — c'est de l'humour ?" pour ancrer le ressenti de la cible.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte 5 -->
+            <div class="reaction-card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <div>
+                        <div class="text">"Pourquoi que nous ?"</div>
+                        <div class="subtext">Groupe 100% hommes</div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="col col-empathique">
+                        <div class="col-title">🤝 Reformulation empathique</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Vous avez l'impression d'être ciblés ou mis en cause en tant qu'hommes ?"
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Je comprends que cette formation puisse sembler orientée vers un seul profil."
+                        </div>
+                    </div>
+                    <div class="col col-ferme">
+                        <div class="col-title">💪 Reformulation ferme</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Ce n'est pas une formation contre les hommes, c'est une formation sur des comportements."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Tout salarié est concerné : auteur potentiel, victime potentielle, et surtout témoin."
+                        </div>
+                    </div>
+                    <div class="col col-reponse">
+                        <div class="col-title">📌 Réponse du formateur</div>
+                        <div class="response-block">
+                            <div class="chips-row">
+                                <span class="data-chip tip-chip">🎯 Pédagogie</span>
+                            </div>
+                            <p>La formation s'adresse à tous les salariés selon le plan de formation de l'entreprise. Elle peut être organisée par groupe métier, pas par genre.</p>
+                            <p>Et surtout : <strong>tout le monde peut être témoin</strong> — et la loi oblige à agir en tant que témoin. C'est un rôle actif qui vous concerne tous.</p>
+                            <div class="note-formateur">
+                                <span class="note-icon">💡</span>
+                                <span><strong>Conseil formateur :</strong> Mettez l'accent sur le rôle de témoin dès le début avec un groupe homogène. "Vous avez tous un rôle à jouer — pas celui d'accusé, mais celui de collègue qui sait agir."</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte 6 -->
+            <div class="reaction-card">
+                <div class="card-header">
+                    <span class="icon">🤫</span>
+                    <div><div class="text">Silence gêné collectif</div></div>
+                </div>
+                <div class="card-body">
+                    <div class="col col-empathique">
+                        <div class="col-title">🤝 Réponse empathique</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "C'est normal que ce sujet crée un moment de silence. Il touche à des choses personnelles."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Pas besoin de parler si vous n'êtes pas à l'aise. On peut avancer autrement."
+                        </div>
+                    </div>
+                    <div class="col col-ferme">
+                        <div class="col-title">💪 Réponse active</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Je vous propose qu'on réponde à cette question par écrit, de façon anonyme."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Passons à la suite — si des questions émergent, je suis disponible après la session."
+                        </div>
+                    </div>
+                    <div class="col col-reponse">
+                        <div class="col-title">📌 Réponse du formateur</div>
+                        <div class="response-block">
+                            <div class="chips-row">
+                                <span class="data-chip tip-chip">🎯 Animation</span>
+                            </div>
+                            <p>"C'est normal que ce soit un peu inconfortable. Ce sujet touche à des valeurs, parfois à des vécus personnels. L'objectif ici n'est pas de vous mettre mal à l'aise, mais de clarifier ensemble ce qui est acceptable ou non en milieu professionnel."</p>
+                            <p>Reprenez avec une activité concrète (cas pratique, quiz) pour relancer la dynamique.</p>
+                            <div class="note-formateur">
+                                <span class="note-icon">💡</span>
+                                <span><strong>Conseil formateur :</strong> Un silence peut signifier qu'une personne dans la salle est elle-même concernée (victime ou auteur). Restez disponible individuellement après la session. Ne forcez pas la prise de parole.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte 7 -->
+            <div class="reaction-card">
+                <div class="card-header">
+                    <span class="icon">💬</span>
+                    <div><div class="text">"Moi je drague, c'est ma nature"</div></div>
+                </div>
+                <div class="card-body">
+                    <div class="col col-empathique">
+                        <div class="col-title">🤝 Reformulation empathique</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "Séduire et avoir des interactions agréables avec les autres, ça fait partie de la vie."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "Je comprends que vous ne vous voyez pas comme quelqu'un qui fait du mal."
+                        </div>
+                    </div>
+                    <div class="col col-ferme">
+                        <div class="col-title">💪 Reformulation ferme</div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 1</span><br>
+                            "La nature ne justifie pas un comportement qui met l'autre mal à l'aise."
+                        </div>
+                        <div class="reformulation-item">
+                            <span class="label-tag">Option 2</span><br>
+                            "La question n'est pas votre personnalité, mais ce que ressent l'autre personne."
+                        </div>
+                    </div>
+                    <div class="col col-reponse">
+                        <div class="col-title">📌 Réponse du formateur</div>
+                        <div class="response-block">
+                            <div class="chips-row">
+                                <span class="data-chip law-chip">⚖️ Critères légaux</span>
+                            </div>
+                            <p>La drague n'est pas interdite. Elle devient problématique quand : <strong>1)</strong> elle s'exerce dans un cadre avec rapport de pouvoir (manager/salarié), <strong>2)</strong> elle est répétée après un refus explicite ou implicite, <strong>3)</strong> elle crée un environnement oppressant.</p>
+                            <p>Le consentement n'est pas seulement un "oui" verbal — c'est aussi l'absence de malaise, de pression, de crainte.</p>
+                            <div class="note-formateur">
+                                <span class="note-icon">💡</span>
+                                <span><strong>Conseil formateur :</strong> Ne moralisez pas sur la drague en général. Centrez sur les trois critères légaux (contexte, répétition, rapport de pouvoir). Proposez un cas concret à analyser ensemble.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- fin section -->
+        
+        <div class="tip-box">
+            <h3><span class="emoji">🎓</span>Posture du formateur — Rappels clés</h3>
+            <ul>
+                <li><strong>Ne pas débattre à l'infini</strong> : Accueillez, recadrez avec les faits, et avancez. Vous n'avez pas à convaincre tout le monde.</li>
+                <li><strong>Distinguer l'opinion de l'infraction</strong> : Avoir un avis sur #MeToo ≠ harceler quelqu'un. Les deux questions sont séparées.</li>
+                <li><strong>Rester dans le registre professionnel</strong> : "En tant qu'employeur/salarié, voici ce que la loi dit…" — pas "vous avez tort de penser ça".</li>
+                <li><strong>Identifier les personnes à risque</strong> : Un silence persistant, une réaction très défensive, peuvent signaler une situation réelle. Disponibilité individuelle après la session.</li>
+                <li><strong>Votre légitimité ne vient pas de l'accord du groupe</strong> : Certains stagiaires repartiront dubitatifs. C'est normal. L'objectif est la clarté juridique, pas l'adhésion totale.</li>
+            </ul>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer / Télécharger en PDF</button>
+        </div>
+    </div>
+</body>
+</html>
